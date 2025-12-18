@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>HYLM - Chapter 3 : 나는 왜 여기에?</title>
+
+  <style>
+    @font-face {
+      font-family: 'GyeonggiMillenniumBackground';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2410-3@1.0/Batang_Regular.woff') format('woff');
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'GyeonggiMillenniumBackground';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2410-3@1.0/Batang_Bold.woff') format('woff');
+      font-weight: 700;
+      font-display: swap;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "GyeonggiMillenniumBackground", system-ui, sans-serif; }
+    html, body, * { font-family: 'GyeonggiMillenniumBackground', serif !important; }
+    html, body { line-height: 1.48; }
+
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: #f7f2ff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .game-container {
+      width: 1278px;
+      height: 798px;
+      border-radius: 10px;
+      padding: 20px;
+      background: #000;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.7);
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      overflow: hidden;
+    }
+
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 5;
+    }
+    .header-left { display: flex; flex-direction: column; gap: 2px; }
+    .game-title { font-size: 20px; font-weight: 700; letter-spacing: 0.04em; }
+    .chapter-label { font-size: 13px; opacity: 0.7; }
+    .phase-label {
+      font-size: 12px;
+      opacity: 0.8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(233, 213, 255, 0.6);
+      background: rgba(24, 24, 35, 0.9);
+    }
+
+    .game-main {
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 16px 18px;
+      height: calc(100% - 60px);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    #bg {
+      position: absolute;
+      inset: 0;
+      background: center/100% 100% no-repeat url("bg_room2.png");
+      z-index: 0;
+    }
+    #frame {
+      position: absolute;
+      inset: -1px;
+      background: center/contain no-repeat url("ui_frame.png");
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .scene, .memory-flare { position: relative; z-index: 2; }
+    .hidden { display: none !important; }
+
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(10, 8, 20, 0.9);
+      color: #faf5ff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.16s ease-out;
+    }
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 0 12px rgba(224, 180, 255, 0.35);
+      border-color: rgba(233, 213, 255, 0.8);
+    }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+
+    .character-area {
+      height: 340px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .lua-img {
+      width: 1000px;
+      height: auto;
+      image-rendering: crisp-edges;
+      filter: drop-shadow(0 0 22px rgba(186, 142, 255, 0.7));
+      transform: translateY(250px);
+      position: relative;
+      z-index: 3;
+    }
+
+    .dialogue-area { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+    .dialogue-box {
+      margin-top: auto;
+      border-radius: 8px;
+      border: none;
+      background: center bottom/60% 100% no-repeat url("ui_dialogue.png");
+      padding: 24px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      height: 180px;
+      position: relative;
+      z-index: 10;
+      overflow: hidden;
+    }
+    #scene-explore .dialogue-box { background: center bottom/100% 100% no-repeat url("ui_dialogue.png"); }
+
+    .dialogue-header-line { position: relative; height: 40px; }
+    .speaker {
+      font-weight: 600;
+      font-size: 13px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 1);
+      border: 2px solid rgba(196, 181, 253, 0.5);
+      white-space: nowrap;
+      position: absolute;
+      top: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .dialogue-text {
+      font-size: 14px;
+      line-height: 1.6;
+      opacity: 0.95;
+      text-align: center;
+      display: block;
+      margin-top: 28px;
+      max-height: 80px;
+      overflow-y: auto;
+    }
+    #scene-intro .dialogue-text { margin-top: 42px; }
+
+    .dialogue-controls {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      position: relative;
+      z-index: 10;
+    }
+    .dialogue-right { margin-left: auto; display: flex; gap: 8px; }
+
+    .choice-container {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 1px 2px;
+    }
+    .choice-container.hidden { display: none; }
+    .choice-btn {
+      border: none;
+      background: center/contain no-repeat url("ui_choice.png");
+      color: #fff;
+      padding: 10px 24px;
+      min-width: 230px;
+      font-size: 15px;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .choice-btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+
+    /* ===== 탐색 레이아웃 ===== */
+    .explore-layout {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 12px;
+      height: 100%;
+    }
+    .room-area {
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(0, 0, 0, 0.5);
+      position: relative;
+      padding: 10px;
+      overflow: hidden;
+    }
+    .room-label { font-size: 15px; opacity: 0.1; margin-bottom: 4px; }
+    .room-objects {
+      position: relative;
+      height: 600px;
+      border-radius: 3px;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    /* ===== 오브젝트 버튼 (중요: 처음엔 안 보이게) ===== */
+    .object-btn {
+      position: absolute;
+      z-index: 2;
+      width: 120px;
+      height: 120px;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      border: none;
+      background-color: transparent;
+
+      /* 처음엔 숨김(찾는 재미) */
+      opacity: 0;
+      filter: brightness(0.2) blur(1.2px);
+      pointer-events: none; /* 스캔으로 드러나기 전엔 클릭 불가 */
+      transition: opacity 0.18s ease, filter 0.18s ease, transform 0.18s ease;
+    }
+
+    /* 스캔으로 잠깐 드러난 상태 */
+    .object-btn.revealed {
+      opacity: 1;
+      filter: brightness(1.15) blur(0);
+      pointer-events: auto; /* 이때만 클릭 가능 */
+      transform: translateY(-1px);
+    }
+
+    .object-btn.visited {
+      opacity: 0.35;
+      filter: brightness(0.7) blur(0);
+      pointer-events: none;
+      transform: none;
+    }
+
+    .object-bookshelf { left: 20%; bottom: 20%; background-image: url("search9.png"); }
+    .object-desk      { left: 42%; bottom: 82%; background-image: url("search8.png"); }
+    .object-shelf     { right: 10%; bottom: 13%; background-image: url("search7.png"); }
+
+    /* ===== 스캔(파동) 오버레이 ===== */
+    .scan-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .scan-ring {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      transform: translate(-50%, -50%);
+      border: 2px solid rgba(233, 213, 255, 0.75);
+      box-shadow: 0 0 18px rgba(233, 213, 255, 0.35);
+      animation: scanExpand 0.65s ease-out forwards;
+    }
+    @keyframes scanExpand {
+      from { width: 10px; height: 10px; opacity: 0.9; }
+      to   { width: 560px; height: 560px; opacity: 0; }
+    }
+
+    /* ===== 살짝 “안개/기억 노이즈” 레이어(너무 티 안 나게) ===== */
+    .fog {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 30% 20%, rgba(0,0,0,0.15), transparent 55%),
+        radial-gradient(circle at 70% 60%, rgba(0,0,0,0.18), transparent 60%),
+        linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.35));
+      mix-blend-mode: multiply;
+    }
+
+    .log-and-inventory {
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.55);
+    }
+
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      opacity: 0.85;
+      position: relative;
+      padding-top: 14px;
+    }
+    .log-header span {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 2px 10px;
+      background: rgba(15, 23, 42, 0.95);
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    /* 스캔 카운터 배지 */
+    .scan-badge {
+      position: absolute;
+      top: -4px;
+      left: 0;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid rgba(233, 213, 255, 0.35);
+      background: rgba(24, 24, 35, 0.85);
+      color: rgba(247, 242, 255, 0.95);
+      white-space: nowrap;
+    }
+
+    .log-box {
+      flex: 1;
+      border-radius: 5px;
+      border: 1.7px solid #CABEB1;
+      padding: 8px 9px;
+      font-size: 15px;
+      line-height: 1.6;
+      background: #1D1F2D;
+      overflow-y: auto;
+      max-height: 280px;
+      margin-top: 4px;
+    }
+    .log-box.closed {
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      border-width: 0;
+      overflow: hidden;
+    }
+    .log-entry + .log-entry { margin-top: 4px; }
+
+    .inventory-box {
+      border-radius: 3px;
+      border: 1.7px solid #CABEB1;
+      padding: 18px 24px;
+      background: center/cover no-repeat url("ui_memory.png");
+      font-size: 15px;
+      position: relative;
+      padding-top: 26px;
+    }
+    .inventory-label {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      opacity: 0.9;
+      text-transform: uppercase;
+    }
+    .cards-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+      justify-content: center;
+      align-items: center;
+    }
+    .card-small {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 3px;
+      padding: 6px 10px;
+      font-size: 15px;
+      text-align: center;
+      color: #ffffff;
+      min-width: 60px;
+    }
+    .inventory-footer {
+      margin-top: 8px;
+      font-size: 13px;
+      opacity: 0.9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-popup {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.95));
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease-out;
+      z-index: 80;
+    }
+    .card-popup.show { opacity: 1; pointer-events: auto; }
+
+    .card-popup-inner {
+      padding: 20px 26px;
+      border-radius: 3px;
+      border: 2px solid #CABEB1;
+      box-shadow:
+        0 8px 18px rgba(0, 0, 0, 0.8),
+        0 0 0 3px rgba(30, 20, 10, 0.8);
+      background:
+        radial-gradient(circle at top, rgba(255, 255, 255, 0.5), transparent 60%),
+        linear-gradient(135deg, #f5e2c4, #e8d0aa, #f3e0c0);
+      text-align: center;
+      animation: cardPop 0.33s ease-out;
+      font-family: "Georgia", "Times New Roman", serif;
+    }
+    @keyframes cardPop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .card-name {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(90, 60, 30, 0.95);
+      margin-bottom: 4px;
+    }
+    .card-word {
+      font-size: 26px;
+      font-weight: 700;
+      margin-top: 4px;
+      letter-spacing: 0.1em;
+      color: #3e2410;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+    .popup-hint {
+      margin-top: 12px;
+      font-size: 15px;
+      line-height: 1.6;
+      color: rgba(80, 50, 25, 0.9);
+    }
+
+    /* ===== 퍼즐 ===== */
+    .puzzle-layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; height: 100%; }
+    .puzzle-sentence {
+      position: relative;
+      background-image: url("memory_word.png");
+      background-repeat: no-repeat;
+      background-size: contain;
+      background-position: left center;
+      padding-top: 280px;
+      padding-left: 260px;
+      padding-right: 80px;
+      padding-bottom: 80px;
+      background-color: transparent;
+      color: #3b2a1a;
+      font-size: 22px;
+      line-height: 1.8;
+      border: none;
+    }
+    .puzzle-sentence > div:nth-child(2) { max-width: 380px; }
+
+    .slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 72px;
+      min-height: 28px;
+      padding: 2px 4px;
+      margin: 0 2px;
+      border-radius: 6px;
+      border: 1px dashed rgba(148, 163, 184, 0.9);
+      background: rgba(255, 255, 255, 0.3);
+      font-size: 22px;
+      transition: all 0.12s ease-out;
+      color: #3b2a1a !important;
+    }
+    .slot.active {
+      border-style: solid;
+      border-color: rgba(196, 181, 253, 1);
+      box-shadow: 0 0 14px rgba(196, 181, 253, 0.9);
+      transform: translateY(-1px);
+    }
+    .slot.correct {
+      border-style: solid;
+      border-color: rgba(74, 222, 128, 1);
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.9);
+    }
+
+    .puzzle-sidebar {
+      padding-bottom: 16px;
+      background: rgba(28, 28, 48, 0.8);
+      border: 1px solid rgba(202, 190, 177, 0.6);
+      border-radius: 8px;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: 400px;
+      height: 370px !important;
+      margin-top: 150px;
+    }
+    .puzzle-sidebar .puzzle-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #f8f0ff;
+      text-align: center;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .dialogue-text, .speaker, .choice-btn, .draggable-card { font-size: 17px; }
+
+    #puzzleCards {
+      width: 100%;
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+      gap: 30px;
+      margin-top: 6px;
+    }
+    #puzzleCards .draggable-card {
+      width: 110px;
+      padding: 10px 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(233, 213, 255, 0.7);
+      border-radius: 6px;
+      color: #fff;
+      font-size: 18px;
+      letter-spacing: 0.1em;
+      text-align: center;
+      cursor: grab;
+      transition: all 0.15s ease-out;
+      user-select: none;
+    }
+    #puzzleCards .draggable-card:hover { transform: translateY(-3px); box-shadow: 0 0 10px rgba(200, 160, 255, 0.4); }
+    .draggable-card.dragging { opacity: 0.6; }
+    .draggable-card.disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+
+    .puzzle-message {
+      text-align: center;
+      font-size: 15px;
+      opacity: 0.9;
+      line-height: 1.5;
+      padding: 4px 0;
+      width: 100%;
+      min-height: 30px;
+    }
+
+    .memory-flare {
+      position: absolute;
+      inset: -20%;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at center, rgba(254, 249, 195, 0.2), transparent 60%),
+        radial-gradient(circle at top, rgba(248, 250, 252, 0.15), transparent 70%);
+      opacity: 0;
+      mix-blend-mode: screen;
+      transition: opacity 0.3s ease-out;
+      z-index: 4;
+    }
+    .memory-flare.on { opacity: 1; animation: memoryPulse 1.6s ease-out forwards; }
+    @keyframes memoryPulse {
+      0% { opacity: 1; transform: scale(1); }
+      70% { opacity: 1; transform: scale(1.1); }
+      100% { opacity: 0; transform: scale(1.2); }
+    }
+
+    .scent-particles, .scent-particles.on { display: none !important; }
+
+    .ending-text {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      font-size: 15px;
+      line-height: 1.9;
+      text-align: center;
+    }
+    .ending-highlight { color: #f4e4a6; font-weight: 700; }
+    .tagline { font-size: 14px; opacity: 0.8; margin-top: 6px; }
+
+    .scene { height: 100%; display: flex; flex-direction: column; animation: fadeIn 0.28s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    #scene-ending .lua-img { z-index: 0; }
+    #scene-ending .ending-text {
+      position: relative;
+      z-index: 5;
+      transform: translateY(-230px);
+      max-width: 580px;
+      margin: 0 auto;
+      padding: 18px 24px;
+      border-radius: 3px;
+      background: rgba(0, 0, 0, 0.9);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85);
+      font-size: 16px;
+      line-height: 1.8;
+    }
+
+    @media (max-width: 900px) {
+      .game-container { width: 100%; height: 100vh; border-radius: 0; }
+      .game-main { height: calc(100vh - 60px); }
+      .explore-layout, .puzzle-layout { grid-template-columns: 1fr; }
+    }
+
+    #logToggleBtn { margin-left: auto; position: relative; right: -8px; top: -2px; }
+  </style>
+</head>
+
+<body>
+  <audio id="bgm" src="GAME_BGM.mp3" loop></audio>
+
+  <div class="game-container">
+    <div class="game-header">
+      <div class="header-left">
+        <div class="game-title">Witch's Lost Memory</div>
+        <div class="chapter-label">CHAPTER 3 — “나는 왜 여기에?”</div>
+      </div>
+      <div class="phase-label" id="phaseLabel">PHASE : 되짚어보자</div>
+    </div>
+
+    <div class="game-main">
+      <div id="bg"></div>
+      <div id="frame"></div>
+      <div class="memory-flare" id="memoryFlare"></div>
+
+      <!-- ===== 도입 씬 ===== -->
+      <section id="scene-intro" class="scene">
+        <div class="character-area">
+          <img id="luaMain" class="lua-img" src="lua_neutral.png" alt="루아" />
+        </div>
+
+        <div class="dialogue-area">
+          <div class="dialogue-box">
+            <div class="dialogue-header-line">
+              <div class="speaker" id="introSpeaker">마녀</div>
+              <div class="dialogue-text" id="introText"></div>
+            </div>
+
+            <div class="choice-container hidden" id="choiceContainer">
+              <button class="choice-btn" data-choice="help">“그럼, 여기에 왜 남았는지부터 알아볼까요?”</button>
+              <button class="choice-btn" data-choice="slow">“먼저 그 누군가에 대해 떠올려볼까요?”</button>
+            </div>
+          </div>
+
+          <div class="dialogue-controls">
+            <button class="btn" id="introSkipBtn">도입 스킵</button>
+            <div class="dialogue-right">
+              <button class="btn" id="introNextBtn">다음</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 탐색 씬 ===== -->
+      <section id="scene-explore" class="scene hidden">
+        <div class="explore-layout">
+          <div class="room-area">
+            <div class="room-label">??의 작업실</div>
+
+            <div class="room-objects" id="roomObjects">
+              <!-- 오브젝트(처음엔 숨김) -->
+              <button class="object-btn object-bookshelf" data-type="magic" aria-label="책장"></button>
+              <button class="object-btn object-desk" data-type="drug" aria-label="책상"></button>
+              <button class="object-btn object-shelf" data-type="scent" aria-label="선반"></button>
+
+              <!-- 스캔/안개 레이어 -->
+              <div class="scan-overlay" id="scanOverlay"></div>
+              <div class="fog"></div>
+            </div>
+          </div>
+
+          <div class="log-and-inventory">
+            <div class="log-header">
+              <span>관찰 기록</span>
+              <div class="scan-badge" id="scanBadge">스캔 0/0</div>
+              <button class="btn" id="logToggleBtn" style="padding:3px 10px; font-size:11px;">로그 접기</button>
+            </div>
+
+            <div class="log-box" id="logBox">
+              <div class="log-entry">
+                작업실은 조용하다. 겉으로는 모든 게 보이지만, 중요한 건 눈에 잘 들어오지 않는다.
+              </div>
+              <div class="log-entry">
+                (팁) 화면을 클릭하거나 스페이스를 눌러 “스캔”하면 단서가 잠깐 드러난다.
+              </div>
+            </div>
+
+            <div class="inventory-box">
+              <div class="inventory-label">단서 카드</div>
+              <div class="cards-row" id="inventoryCards"></div>
+              <div class="inventory-footer">
+                <span id="inventoryCount">0 / 3</span>
+                <button class="btn" id="toPuzzleBtn" disabled>퍼즐로 이동</button>
+              </div>
+            </div>
+
+            <div class="dialogue-box">
+              <div class="dialogue-header-line">
+                <div class="speaker">??</div>
+                <div class="dialogue-text" id="exploreDialogue">“어떤 단서를 찾아야 할까요...”</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 카드 팝업 ===== -->
+      <div class="card-popup" id="cardPopup">
+        <div class="card-popup-inner">
+          <div class="card-name" id="cardPopupName">기억 조각 획득</div>
+          <div class="card-word" id="cardPopupWord">마법</div>
+          <div class="popup-hint">문장 퍼즐에 사용할 수 있는 단어카드를 얻었습니다.</div>
+          <div style="margin-top:10px;">
+            <button class="btn" id="cardPopupCloseBtn">확인</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 퍼즐 씬 ===== -->
+      <section id="scene-puzzle" class="scene hidden">
+        <div class="puzzle-layout">
+          <div class="puzzle-sentence">
+            <div style="font-size:12px; opacity:0.75; margin-bottom:6px;">기억 조각을 끌어다 문장을 완성하세요.</div>
+            <div style="margin-top:4px;">
+              나는
+              <span class="slot" data-slot="slot1"></span>
+              속에 멈춰,
+              <span class="slot" data-slot="slot2"></span>
+              을 계속했고,
+              <span class="slot" data-slot="slot3"></span>
+              때문에 떠나지 못했다.”
+            </div>
+          </div>
+
+          <div class="puzzle-sidebar">
+            <div class="puzzle-title">수집한 단어 카드</div>
+            <div id="puzzleCards">
+              <div class="draggable-card" draggable="true" id="card-magic" data-word="일상">일&nbsp;&nbsp;상</div>
+              <div class="draggable-card" draggable="true" id="card-drug" data-word="기다림">기&nbsp;다&nbsp;림</div>
+              <div class="draggable-card" draggable="true" id="card-scent" data-word="두려움">두&nbsp;려&nbsp;움</div>
+            </div>
+            <div class="puzzle-message" id="puzzleMessage">카드를 끌어 슬롯 위에 올리면 단서가 맞춰집니다.</div>
+            <button class="btn" id="puzzleGiveUpBtn">배치 초기화</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 엔딩 씬 ===== -->
+      <section id="scene-ending" class="scene hidden">
+        <div class="character-area">
+          <img id="luaEnding" class="lua-img" src="lua_smile.png" alt="루아 엔딩" />
+        </div>
+
+        <div class="ending-text">
+          <div>
+            <span class="ending-highlight">“기억났어...”</span><br>
+            “난 <span class="ending-highlight">일상</span>을 멈추고,<br>
+            <span class="ending-highlight">기다렸어</span>떠나려 했는데<br>
+            <span class="ending-highlight">두려워서</span>떠나지 못했어<br>
+            <span class="ending-highlight">이 작업실을...</span>”
+          </div>
+
+          <div style="margin-top:10px;">
+            문 앞에 섰던 레인은 끝내 밖으로 나가지 않는다.<br> 대신, 고개를 끄덕인다.
+          </div>
+
+          <div style="margin-top:10px;">
+            “여길 떠나지 않았던 게 아니라…떠날 수 없었던 거였어.”
+            <br>
+            “…기다려야 할 이유가 남아 있어.”
+          </div>
+
+          <div class="tagline" style="margin-top:12px;">
+            다음 챕터 목표 — <b>「그 사람은 누구?」</b>
+          </div>
+
+          <div style="margin-top:14px; display:flex; justify-content:center; gap:8px;">
+            <button class="btn" id="endingToMainBtn">메인화면으로</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ===== BGM =====
+    window.addEventListener("load", () => {
+      const bgm = document.getElementById("bgm");
+      try { bgm.volume = 0.4; bgm.play(); } catch (e) { console.log("BGM auto play blocked:", e); }
+    });
+    document.addEventListener("click", () => {
+      const bgm = document.getElementById("bgm");
+      if (bgm.paused) bgm.play();
+    }, { once: true });
+
+    // ===== 상태 =====
+    const state = {
+      scene: "intro",
+      cards: { magic: false, drug: false, scent: false },
+      placed: { slot1: null, slot2: null, slot3: null },
+      puzzleLocked: false,
+
+      // 스캔 리소스(난이도)
+      scanMax: 4,           // 최대 스캔 보유량
+      scan: 4,              // 현재 스캔
+      scanRegenMs: 3200,    // 충전 주기
+      scanRevealMs: 520,    // 오브젝트 드러나는 시간
+      scanRadius: 230       // 스캔 반경
+    };
+
+    const sceneIntro   = document.getElementById("scene-intro");
+    const sceneExplore = document.getElementById("scene-explore");
+    const scenePuzzle  = document.getElementById("scene-puzzle");
+    const sceneEnding  = document.getElementById("scene-ending");
+    const scenes = [sceneIntro, sceneExplore, scenePuzzle, sceneEnding];
+
+    const roomObjectsEl = document.getElementById("roomObjects");
+    const scanOverlay = document.getElementById("scanOverlay");
+
+    const introNextBtn = document.getElementById("introNextBtn");
+    const introSkipBtn = document.getElementById("introSkipBtn");
+    const phaseLabel   = document.getElementById("phaseLabel");
+    const introSpeaker = document.getElementById("introSpeaker");
+    const introText    = document.getElementById("introText");
+    const choiceContainer = document.getElementById("choiceContainer");
+    const choiceButtons = choiceContainer.querySelectorAll(".choice-btn");
+    const luaMain = document.getElementById("luaMain");
+
+    const logBox = document.getElementById("logBox");
+    const logToggleBtn = document.getElementById("logToggleBtn");
+    const scanBadge = document.getElementById("scanBadge");
+
+    const inventoryCards = document.getElementById("inventoryCards");
+    const inventoryCount = document.getElementById("inventoryCount");
+    const toPuzzleBtn = document.getElementById("toPuzzleBtn");
+    const exploreDialogue = document.getElementById("exploreDialogue");
+
+    const cardPopup = document.getElementById("cardPopup");
+    const cardPopupName = document.getElementById("cardPopupName");
+    const cardPopupWord = document.getElementById("cardPopupWord");
+    const cardPopupCloseBtn = document.getElementById("cardPopupCloseBtn");
+
+    const memoryFlare = document.getElementById("memoryFlare");
+    const puzzleMessage = document.getElementById("puzzleMessage");
+    const puzzleGiveUpBtn = document.getElementById("puzzleGiveUpBtn");
+
+    const objectBtns = Array.from(document.querySelectorAll(".object-btn"));
+
+    function setPhase(phaseText) { phaseLabel.textContent = "PHASE : " + phaseText; }
+    function showScene(targetScene, phaseText) {
+      scenes.forEach(s => s.classList.add("hidden"));
+      targetScene.classList.remove("hidden");
+      if (phaseText) setPhase(phaseText);
+    }
+    function addLog(text) {
+      const div = document.createElement("div");
+      div.className = "log-entry";
+      div.textContent = text;
+      logBox.appendChild(div);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    // ===== 도입 스크립트 =====
+    const introScript = [
+      {speaker: "나레이션", face: "neutral", text: "작업실의 문 앞. <br>레인은 이번엔 문에 손을 올린다."},
+      {speaker: "나레이션", face: "neutral", text: "열 수 있을 것처럼 보이지만,<br>레인은 열지 않는다."},
+      {speaker: "레인", face: "think", text: "“…이름을 알고 나니까 조금 이상해졌어요.”<br>레인은 문 손잡이를 살짝 쥐며 말한다."},
+      {speaker: "레인", face: "think", text: "“왜 여기에 있었는지도 알 것 같기도 하고…”<br>“아닌 것 같기도 하고.”"},
+      {speaker: "플레이어", face: "neutral", text: "“열어볼래요?”"},
+      {speaker: "나레이션", face: "wow", text: "레인은 고개를 젓는다."},
+      {speaker: "레인", face: "wow", text: "“아니. 나갈 수 없는 게 아니라…”<br>“나가면 안 된다고 생각했던 것 같아.”"},
+      {speaker: "레인", face: "sad", text: "“누군가가 아직 안 왔으니까.”"},
+      {speaker: "나레이션", face: "think", text: "문을 쳐다보던 레인이 당신을 쳐다본다<br>그녀의 말투는 어딘가 조금 바뀐듯 했다."},
+      {speaker: "레인", face: "think", text: "“…이상하지.”<br>“기다린다는 게 뭔지도 모르면서 계속 기다리고 있었다는 게.”"},
+      {type: "choice", speaker: "플레이어", face: null, text: "뭐라고 대답할까?"},
+      {speaker: "나레이션", face: "neutral", text: "레인은 고개를 끄덕인다."},
+      {speaker: "플레이어", face: null, text: "“같이 기억을 찾아봐요.”"},
+      {speaker: "레인", face: "neutral", text: "“응.”<br>“그게 맞아.”"},
+    ];
+    let introStep = 0;
+
+    function setLuaFace(face) {
+      if (!face) return;
+      const file =
+        face === "neutral" ? "lua_neutral.png" :
+        face === "wow"     ? "lua_wow.png" :
+        face === "think"   ? "lua_think.png" :
+        face === "smile"   ? "lua_smile.png" :
+        face === "sad"     ? "lua_sad.png" :
+        "lua_neutral.png";
+      luaMain.src = file;
+    }
+
+    function renderIntro() {
+      const step = introScript[introStep];
+      if (!step) return;
+
+      introSpeaker.textContent = step.speaker || " ";
+      introText.innerHTML = step.text || "";
+      if (step.face) setLuaFace(step.face);
+
+      if (step.type === "choice") {
+        choiceContainer.classList.remove("hidden");
+        introNextBtn.disabled = true;
+      } else {
+        choiceContainer.classList.add("hidden");
+        introNextBtn.disabled = false;
+        introNextBtn.textContent = (introStep === introScript.length - 1) ? "주위를 둘러본다" : "다음";
+      }
+    }
+
+    function advanceIntro() {
+      const lastIndex = introScript.length - 1;
+      if (introStep >= lastIndex) {
+        state.scene = "explore";
+        showScene(sceneExplore, "탐색");
+        setLuaFace("think");
+        updateScanBadge();
+        return;
+      }
+      introStep++;
+      renderIntro();
+    }
+
+    choiceButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.choice;
+        const line = (key === "help")
+          ? "“그럼, 여기에 왜 남았는지부터 알아볼까요?”"
+          : "“먼저 그 누군가에 대해 떠올려볼까요?”";
+
+        introSpeaker.textContent = "플레이어";
+        introText.innerHTML = line;
+        choiceContainer.classList.add("hidden");
+        introNextBtn.disabled = false;
+        introStep = introScript.findIndex(s => s.type === "choice") + 1;
+      });
+    });
+
+    // ===== 스캔 시스템(난이도 핵심) =====
+    function updateScanBadge() {
+      scanBadge.textContent = `스캔 ${state.scan}/${state.scanMax}`;
+    }
+
+    // 자동 충전
+    setInterval(() => {
+      if (state.scene !== "explore") return;
+      if (state.scan < state.scanMax) {
+        state.scan += 1;
+        updateScanBadge();
+      }
+    }, state.scanRegenMs);
+
+    function doScanAt(clientX, clientY) {
+      if (state.scene !== "explore") return;
+
+      if (state.scan <= 0) {
+        exploreDialogue.textContent = "“지금은… 더는 감이 오지 않아. 조금만 기다려보자.”";
+        addLog("스캔이 부족하다. 잠시 후 다시 시도할 수 있다.");
+        return;
+      }
+
+      state.scan -= 1;
+      updateScanBadge();
+
+      const rect = roomObjectsEl.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+
+      // 링
+      const ring = document.createElement("div");
+      ring.className = "scan-ring";
+      ring.style.setProperty("--x", x + "px");
+      ring.style.setProperty("--y", y + "px");
+      scanOverlay.appendChild(ring);
+      setTimeout(() => ring.remove(), 700);
+
+      // 반경 내 오브젝트 “잠깐” 드러나기
+      const absX = clientX;
+      const absY = clientY;
+
+      let foundAny = false;
+
+      objectBtns.forEach(btn => {
+        if (btn.classList.contains("visited") || btn.disabled) return;
+
+        const b = btn.getBoundingClientRect();
+        const cx = b.left + b.width / 2;
+        const cy = b.top + b.height / 2;
+        const dist = Math.hypot(cx - absX, cy - absY);
+
+        if (dist <= state.scanRadius) {
+          foundAny = true;
+          btn.classList.add("revealed");
+          setTimeout(() => btn.classList.remove("revealed"), state.scanRevealMs);
+        }
+      });
+
+      if (foundAny) {
+        exploreDialogue.textContent = "“방금… 뭔가 스쳤어. 지금이야.”";
+      } else {
+        exploreDialogue.textContent = "“아무것도… 아니야. 위치를 바꿔볼까.”";
+      }
+    }
+
+    // 방 클릭 = 스캔
+    roomObjectsEl.addEventListener("click", (e) => {
+      // 오브젝트 클릭(드러난 상태)일 때는 스캔이 아니라 획득 로직으로 가야 하니까,
+      // 이벤트 버블링 방지용 체크:
+      const target = e.target;
+      if (target && target.classList && target.classList.contains("object-btn")) return;
+      doScanAt(e.clientX, e.clientY);
+    });
+
+    // 스페이스 = 중앙 스캔
+    document.addEventListener("keydown", (e) => {
+      if (state.scene !== "explore") return;
+      if (e.code !== "Space") return;
+      e.preventDefault();
+      const rect = roomObjectsEl.getBoundingClientRect();
+      doScanAt(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5);
+    });
+
+    // ===== 카드 획득(원본 흐름 유지) =====
+    function gainCard(type, btn) {
+      if (state.cards[type]) {
+        addLog("이미 확인한 물건이다.");
+        return;
+      }
+
+      state.cards[type] = true;
+
+      let word = "";
+      let logText = "";
+      let dialogue = "";
+
+      if (type === "magic") {
+        word = "일상";
+        logText = "사용 흔적이 남은 찻잔 두 개. 하나는 거의 쓰이지 않았다.";
+        dialogue = "“매일 같은 걸 했던 것 같아. 누군가랑 함께였던 것처럼...";
+      } else if (type === "drug") {
+        word = "기다림";
+        logText = "책상옆 창가에 놓인 의자. 먼지가 쌓였지만 위치는 바뀌지 않았다.";
+        dialogue = "“여기 앉아서… 계속 기다렸던 것 같아.\n이유는 아직 모르겠어.";
+      } else if (type === "scent") {
+        word = "두려움";
+        logText = "문 근처에 남은 긁힌 자국. 어쩐지 괴롭게 느껴진다.";
+        dialogue = "“기다리다 무서워졌던 걸까… 아니면, 오는 게 더 무서웠던 걸까?”";
+      }
+
+      addLog(logText);
+      exploreDialogue.textContent = dialogue;
+
+      const card = document.createElement("div");
+      card.className = "card-small";
+      card.textContent = word;
+      inventoryCards.appendChild(card);
+
+      if (btn) {
+        btn.classList.add("visited");
+        btn.disabled = true;
+        btn.classList.remove("revealed");
+      }
+
+      cardPopupName.textContent = "기억 조각 획득";
+      cardPopupWord.textContent = word;
+      cardPopup.classList.add("show");
+
+      const count = Object.values(state.cards).filter(Boolean).length;
+      inventoryCount.textContent = count + " / 3";
+
+      if (count === 3) {
+        toPuzzleBtn.disabled = false;
+        exploreDialogue.textContent = "“세 가지 단서가 모였어… 나는 아무래도...”";
+        addLog("세 가지 단서가 모였다. 퍼즐로 이동할 수 있다.");
+      }
+    }
+
+    // 오브젝트는 “드러난 상태”에서만 클릭 가능
+    objectBtns.forEach(btn => {
+       btn.addEventListener("pointerdown", (e) => {
+    if (!btn.classList.contains("revealed")) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    gainCard(btn.dataset.type, btn);
+  });
+});
+
+    cardPopupCloseBtn.addEventListener("click", () => {
+      cardPopup.classList.remove("show");
+    });
+
+    // ===== 퍼즐(원본 유지) =====
+    const slots = document.querySelectorAll(".slot");
+    const draggableCards = document.querySelectorAll(".draggable-card");
+
+    const correctMapping = { slot1: "card-magic", slot2: "card-drug", slot3: "card-scent" };
+
+    draggableCards.forEach(card => {
+      card.addEventListener("dragstart", (e) => {
+        if (state.puzzleLocked) { e.preventDefault(); return; }
+        e.dataTransfer.setData("text/plain", card.id);
+        card.classList.add("dragging");
+      });
+      card.addEventListener("dragend", () => card.classList.remove("dragging"));
+    });
+
+    slots.forEach(slot => {
+      slot.addEventListener("dragover", (e) => { if (state.puzzleLocked) return; e.preventDefault(); slot.classList.add("active"); });
+      slot.addEventListener("dragleave", () => slot.classList.remove("active"));
+      slot.addEventListener("drop", (e) => {
+        if (state.puzzleLocked) return;
+        e.preventDefault();
+        slot.classList.remove("active");
+
+        const cardId = e.dataTransfer.getData("text/plain");
+        const card = document.getElementById(cardId);
+        if (!card) return;
+
+        for (let key in state.placed) if (state.placed[key] === cardId) state.placed[key] = null;
+
+        const slotKey = slot.dataset.slot;
+        state.placed[slotKey] = cardId;
+
+        slot.textContent = card.dataset.word || "";
+        slot.classList.remove("correct");
+        checkPuzzle();
+      });
+    });
+
+    function checkPuzzle() {
+      let allPlaced = true;
+      let allCorrect = true;
+
+      for (let slotKey in state.placed) {
+        const cardId = state.placed[slotKey];
+        const slot = document.querySelector(`.slot[data-slot="${slotKey}"]`);
+        if (!cardId) { allPlaced = false; allCorrect = false; slot.classList.remove("correct"); continue; }
+
+        if (correctMapping[slotKey] === cardId) slot.classList.add("correct");
+        else { allCorrect = false; slot.classList.remove("correct"); }
+      }
+
+      if (!allPlaced) { puzzleMessage.textContent = "아직 빈 슬롯이 있다. 세 가지 기억을 모두 채워야 한다."; return; }
+      if (allCorrect) { puzzleMessage.textContent = "모든 조각이 맞아 떨어지는 순간, 작업실이 빛으로 가득 찬다."; triggerMemorySequence(); }
+      else puzzleMessage.textContent = "뭔가 어색하다. 기억의 순서를 다시 떠올려 보자.";
+    }
+
+    let memoryTriggered = false;
+    function triggerMemorySequence() {
+      if (memoryTriggered) return;
+      memoryTriggered = true;
+      state.puzzleLocked = true;
+
+      memoryFlare.classList.add("on");
+      draggableCards.forEach(c => c.classList.add("disabled"));
+
+      setTimeout(() => showScene(sceneEnding, "엔딩"), 1400);
+    }
+
+    // ===== 이벤트 =====
+    introNextBtn.addEventListener("click", advanceIntro);
+    introSkipBtn.addEventListener("click", () => {
+      state.scene = "explore";
+      showScene(sceneExplore, "탐색");
+      setLuaFace("think");
+      updateScanBadge();
+    });
+
+    let logOpen = true;
+    logToggleBtn.addEventListener("click", () => {
+      logOpen = !logOpen;
+      logBox.classList.toggle("closed", !logOpen);
+      logToggleBtn.textContent = logOpen ? "로그 접기" : "로그 펼치기";
+    });
+
+    toPuzzleBtn.addEventListener("click", () => {
+      state.scene = "puzzle";
+      showScene(scenePuzzle, "퍼즐");
+    });
+
+    puzzleGiveUpBtn.addEventListener("click", () => {
+      if (state.puzzleLocked) return;
+      for (let key in state.placed) state.placed[key] = null;
+      slots.forEach(slot => { slot.textContent = ""; slot.classList.remove("correct"); });
+      puzzleMessage.textContent = "카드를 다시 배치해 보자.";
+    });
+
+    // 초기화
+    setPhase("도입");
+    renderIntro();
+  </script>
+
+  <script>
+    // ===== 엔딩 → 메인화면 이동 + 진행상태 저장 =====
+    const endingToMainBtn = document.getElementById("endingToMainBtn");
+
+    if (endingToMainBtn) {
+      endingToMainBtn.addEventListener("click", () => {
+        localStorage.setItem("wlm_ch3_cleared", "true");
+
+        const summaryText =
+`일상처럼 반복되던 작업실의 시간 속에서
+레인은 자신이 이곳을 떠나지 않았다는 것을 알게 된다.
+
+도망친 것이 아니라,
+누군가를 기다리며 머물러 있었다는 것을.`;
+
+        localStorage.setItem("wlm_ch3_summary", summaryText);
+        window.location.href = "main.html";
+      });
+    }
+  </script>
+  <!-- ===== 티커벨 스타일 큰 반짝이 스크립트 (원본 유지) ===== -->
+<script type="text/javascript">
+var colour="#ffffff";
+var sparkles=50;
+var x=ox=400, y=oy=300;
+var swide=800, shigh=600, sleft=sdown=0;
+var tiny=[], star=[], starv=[], starx=[], stary=[], tinyx=[], tinyy=[], tinyv=[];
+
+window.onload=function() { if (document.getElementById) {
+  for (var i=0; i<sparkles; i++) {
+    var rats=createDiv(3, 3);
+    rats.style.visibility="hidden";
+    rats.style.zIndex="999";
+    document.body.appendChild(tiny[i]=rats);
+    starv[i]=0; tinyv[i]=0;
+
+    rats=createDiv(5, 5);
+    rats.style.backgroundColor="transparent";
+    rats.style.visibility="hidden";
+    rats.style.zIndex="999";
+
+    var rlef=createDiv(1, 5);
+    var rdow=createDiv(5, 1);
+    rats.appendChild(rlef); rats.appendChild(rdow);
+
+    rlef.style.top="2px"; rlef.style.left="0px";
+    rdow.style.top="0px"; rdow.style.left="2px";
+
+    document.body.appendChild(star[i]=rats);
+  }
+  set_width();
+  sparkle();
+}}
+
+function sparkle() {
+  var c;
+  if (Math.abs(x-ox)>1 || Math.abs(y-oy)>1) {
+    ox=x; oy=y;
+    for (c=0; c<sparkles; c++) if (!starv[c]) {
+      star[c].style.left=(starx[c]=x)+"px";
+      star[c].style.top=(stary[c]=y+1)+"px";
+      star[c].style.clip="rect(0px, 5px, 5px, 0px)";
+      star[c].childNodes[0].style.backgroundColor=
+      star[c].childNodes[1].style.backgroundColor=colour;
+      star[c].style.visibility="visible";
+      starv[c]=50;
+      break;
+    }
+  }
+  for (c=0; c<sparkles; c++) {
+    if (starv[c]) update_star(c);
+    if (tinyv[c]) update_tiny(c);
+  }
+  setTimeout("sparkle()", 40);
+}
+
+function update_star(i) {
+  if (--starv[i]==25) star[i].style.clip="rect(1px, 4px, 4px, 1px)";
+  if (starv[i]) {
+    stary[i]+=1+Math.random()*3;
+    starx[i]+=(i%5-2)/5;
+    if (stary[i]<shigh+sdown) {
+      star[i].style.top=stary[i]+"px";
+      star[i].style.left=starx[i]+"px";
+    } else { star[i].style.visibility="hidden"; starv[i]=0; return; }
+  } else {
+    tinyv[i]=50;
+    tiny[i].style.top=(tinyy[i]=stary[i])+"px";
+    tiny[i].style.left=(tinyx[i]=starx[i])+"px";
+    tiny[i].style.width="2px";
+    tiny[i].style.height="2px";
+    tiny[i].style.backgroundColor=colour;
+
+    star[i].style.visibility="hidden";
+    tiny[i].style.visibility="visible";
+  }
+}
+
+function update_tiny(i) {
+  if (--tinyv[i]==25) {
+    tiny[i].style.width="1px";
+    tiny[i].style.height="1px";
+  }
+  if (tinyv[i]) {
+    tinyy[i]+=1+Math.random()*3;
+    tinyx[i]+=(i%5-2)/5;
+    if (tinyy[i]<shigh+sdown) {
+      tiny[i].style.top=tinyy[i]+"px";
+      tiny[i].style.left=tinyx[i]+"px";
+    } else { tiny[i].style.visibility="hidden"; tinyv[i]=0; return; }
+  } else tiny[i].style.visibility="hidden";
+}
+
+document.onmousemove=mouse;
+function mouse(e) {
+  if (e) { y=e.pageY; x=e.pageX; }
+  else { set_scroll(); y=event.y+sdown; x=event.x+sleft; }
+}
+
+window.onscroll=set_scroll;
+function set_scroll() {
+  if (typeof(self.pageYOffset)=='number') {
+    sdown=self.pageYOffset; sleft=self.pageXOffset;
+  } else if (document.body && (document.body.scrollTop || document.body.scrollLeft)) {
+    sdown=document.body.scrollTop; sleft=document.body.scrollLeft;
+  } else if (document.documentElement && (document.documentElement.scrollTop || document.documentElement.scrollLeft)) {
+    sleft=document.documentElement.scrollLeft; sdown=document.documentElement.scrollTop;
+  } else { sdown=0; sleft=0; }
+}
+
+window.onresize=set_width;
+function set_width() {
+  var sw_min=999999, sh_min=999999;
+  if (document.documentElement && document.documentElement.clientWidth) {
+    if (document.documentElement.clientWidth>0) sw_min=document.documentElement.clientWidth;
+    if (document.documentElement.clientHeight>0) sh_min=document.documentElement.clientHeight;
+  }
+  if (typeof(self.innerWidth)=='number') {
+    if (self.innerWidth>0 && self.innerWidth<sw_min) sw_min=self.innerWidth;
+    if (self.innerHeight>0 && self.innerHeight<sh_min) sh_min=self.innerHeight;
+  }
+  if (document.body.clientWidth) {
+    if (document.body.clientWidth>0 && document.body.clientWidth<sw_min) sw_min=document.body.clientWidth;
+    if (document.body.clientHeight>0 && document.body.clientHeight<sh_min) sh_min=document.body.clientHeight;
+  }
+  if (sw_min==999999 || sh_min==999999) { sw_min=800; sh_min=600; }
+  swide=sw_min; shigh=sh_min;
+}
+
+function createDiv(h, w) {
+  var div=document.createElement("div");
+  div.style.position="absolute";
+  div.style.height=h+"px";
+  div.style.width=w+"px";
+  div.style.overflow="hidden";
+  return div;
+}
+</script>
+</body>
+</html>

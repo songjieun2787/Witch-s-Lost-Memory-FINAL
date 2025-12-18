@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ending</title>
+
+  <style>
+    /* ✅ 폰트 직접 선언 (네가 준 버전) */
+    @font-face {
+      font-family: 'GyeonggiMillenniumBackground';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2410-3@1.0/Batang_Regular.woff') format('woff');
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'GyeonggiMillenniumBackground';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2410-3@1.0/Batang_Bold.woff') format('woff');
+      font-weight: 700;
+      font-display: swap;
+    }
+
+    body{
+      margin:0;
+      background:#000;
+      color:#fff;
+      font-family: 'GyeonggiMillenniumBackground', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight:400;
+      overflow:hidden;
+    }
+
+    .wrap{
+      position:relative;
+      width:100vw;
+      height:100vh;
+    }
+
+    #story{
+      position:absolute;
+      left:50%;
+      top:50%;
+      transform:translate(-50%, -50%);
+      width:min(920px, calc(100vw - 48px));
+      text-align:center;
+      pointer-events:none;
+    }
+
+    .line{
+      font-family: 'GyeonggiMillenniumBackground', system-ui, sans-serif;
+      font-size:44px;
+      line-height:1.7;
+      font-weight:400;
+      margin:0;
+      white-space:pre-wrap;
+
+      opacity:0;
+      filter: blur(10px);
+      transform: translateY(6px) scale(0.98);
+
+      transition:
+        opacity var(--t, 2.4s) ease,
+        filter  var(--t, 2.4s) ease,
+        transform var(--t, 2.4s) ease;
+    }
+    .line.show{
+      opacity:1;
+      filter: blur(0);
+      transform: translateY(0) scale(1);
+    }
+
+    .choice{
+      font-family: 'GyeonggiMillenniumBackground', system-ui, sans-serif;
+      font-weight:700;
+      position:absolute;
+      left:50%;
+      top:calc(50% + 92px);
+      transform:translateX(-50%);
+      font-size:28px;
+      padding:14px 30px;
+      background: rgba(255,255,255,0.08);
+      color:#fff;
+      display:none;
+      cursor:pointer;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+      border-radius: 4px; 
+
+    }
+
+    .scene{
+      position:absolute;
+      left:50%;
+      top:50%;
+      transform:translate(-50%, -50%);
+      display:none;
+      flex-direction:column;
+      align-items:center;
+      gap:18px;
+      text-align:center;
+    }
+
+    .sunWrap{
+      max-width:560px;
+      opacity:0;
+      transform: translateY(16px) scale(0.98);
+      transition: opacity 1.6s, transform 1.6s;
+    }
+    .sunWrap.show{
+      opacity:1;
+      transform: translateY(0) scale(1);
+    }
+
+    .quote{
+      font-family: 'GyeonggiMillenniumBackground', system-ui, sans-serif;
+      font-size:26px;
+      line-height:1.6;
+      font-weight:400;
+      opacity:0;
+      transform: translateY(10px);
+      transition: opacity 1.2s, transform 1.2s;
+    }
+    .quote.show{
+      opacity:1;
+      transform: translateY(0);
+    }
+
+    .bottom{
+      position:fixed;
+      left:0;
+      right:0;
+      bottom:16px;
+      display:flex;
+      justify-content:center;
+      gap:12px;
+      padding:0 16px;
+      z-index:10;
+
+
+      opacity:0;
+      transform: translateY(18px);
+      pointer-events:none;
+      transition: opacity .9s, transform .9s;
+    }
+    body.ending .bottom{
+      opacity:1;
+      transform: translateY(0);
+      pointer-events:auto;
+    }
+
+    .bottom button{
+      font-family: 'GyeonggiMillenniumBackground', system-ui, sans-serif;
+      font-weight:700;
+      font-size:18px;
+      padding:12px 16px;
+      cursor:pointer;
+      background: rgba(255,255,255,0.08);
+      color:#fff;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      border-radius: 4px; 
+
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- 🎵 엔딩 BGM -->
+  <audio id="endBgm" preload="auto" playsinline>
+    <source src="./endBgm.mp3" type="audio/mpeg">
+  </audio>
+
+  <div class="wrap">
+    <div id="story"></div>
+
+    <button class="choice" id="confirmBtn">
+      기억을 안고 나아간다
+    </button>
+
+    <div class="scene" id="endingScene">
+      <div class="sunWrap" id="sunWrap">
+        <img src="sunlight.png" alt="" style="width:100%;">
+      </div>
+      <p class="quote" id="quote">
+        슬픈 기억도 견디고 받아들여야<br>
+        미래로 나아갈 수 있데<br>
+        난 앞으로 나아가 보려 해 날 응원해줘
+      </p>
+    </div>
+
+    <div class="bottom">
+      <button onclick="location.href='main.html'">그를 기억하기(메인으로)</button>
+      <button id="resetBtn">그를 잊기(리셋)</button>
+    </div>
+  </div>
+
+<script>
+  const endBgm = document.getElementById("endBgm");
+  endBgm.volume = 0.2;
+
+  async function startBgmOnce(){
+    try{
+      if(endBgm.paused){
+        await endBgm.play();
+      }
+    }catch(e){
+      console.log("BGM autoplay blocked:", e);
+    }
+  }
+
+  document.addEventListener("pointerdown", startBgmOnce, { once:true });
+  document.addEventListener("touchstart", startBgmOnce, { once:true, passive:true });
+  document.addEventListener("keydown", startBgmOnce, { once:true });
+
+  const lines = [
+    "로반은 이미 죽었다",
+    "마녀, 레인은",
+    "로반을 잃은 상실의 고통을 견디지 못해",
+    "기억을 봉인했다",
+    "이름을 버리고",
+    "시간을 멈추고",
+    "스스로를 쪼깼다.",
+    "쪼개진 기억의 조각은 레인을 찾아와",
+    "마녀를 다시 일어나게 했다.",
+    "마지막 선택"
+  ];
+
+  const storyEl = document.getElementById("story");
+  const btn = document.getElementById("confirmBtn");
+  const endingScene = document.getElementById("endingScene");
+  const sunWrap = document.getElementById("sunWrap");
+  const quote = document.getElementById("quote");
+
+  let idx = 0;
+  let currentLine = null;
+
+  const IN_TIME = 2400;
+  const OUT_TIME = 1600;
+  const HOLD_TIME = 600;
+  const INTERVAL = IN_TIME + OUT_TIME + HOLD_TIME;
+  const FIRST_DELAY = 900;
+
+  function setTransitionTime(el, ms){
+    el.style.setProperty("--t", (ms/1000) + "s");
+  }
+
+  function showNext(){
+    if(currentLine){
+      setTransitionTime(currentLine, OUT_TIME);
+      currentLine.classList.remove("show");
+    }
+
+    if(idx < lines.length){
+      setTimeout(() => {
+        storyEl.innerHTML = "";
+        const p = document.createElement("p");
+        p.className = "line";
+        p.textContent = lines[idx];
+        storyEl.appendChild(p);
+        currentLine = p;
+
+        setTransitionTime(p, IN_TIME);
+        requestAnimationFrame(() => p.classList.add("show"));
+        idx++;
+      }, currentLine ? OUT_TIME : 0);
+    }else{
+      btn.style.display = "block";
+      clearInterval(timer);
+    }
+  }
+
+  const timer = setInterval(showNext, INTERVAL);
+  setTimeout(showNext, FIRST_DELAY);
+
+  btn.addEventListener("click", () => {
+    storyEl.style.display = "none";
+    btn.style.display = "none";
+    endingScene.style.display = "flex";
+
+    setTimeout(()=>sunWrap.classList.add("show"), 200);
+    setTimeout(()=>quote.classList.add("show"), 700);
+
+    document.body.classList.add("ending");
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    for(let i=1;i<=5;i++){
+      localStorage.removeItem(`wlm_ch${i}_cleared`);
+      localStorage.removeItem(`wlm_ch${i}_summary`);
+    }
+    location.href = "main.html";
+  });
+</script>
+<!-- ===== 티커벨 스타일 큰 반짝이 스크립트 (원본 유지) ===== -->
+<script type="text/javascript">
+var colour="#ffffff";
+var sparkles=50;
+var x=ox=400, y=oy=300;
+var swide=800, shigh=600, sleft=sdown=0;
+var tiny=[], star=[], starv=[], starx=[], stary=[], tinyx=[], tinyy=[], tinyv=[];
+
+window.onload=function() { if (document.getElementById) {
+  for (var i=0; i<sparkles; i++) {
+    var rats=createDiv(3, 3);
+    rats.style.visibility="hidden";
+    rats.style.zIndex="999";
+    document.body.appendChild(tiny[i]=rats);
+    starv[i]=0; tinyv[i]=0;
+
+    rats=createDiv(5, 5);
+    rats.style.backgroundColor="transparent";
+    rats.style.visibility="hidden";
+    rats.style.zIndex="999";
+
+    var rlef=createDiv(1, 5);
+    var rdow=createDiv(5, 1);
+    rats.appendChild(rlef); rats.appendChild(rdow);
+
+    rlef.style.top="2px"; rlef.style.left="0px";
+    rdow.style.top="0px"; rdow.style.left="2px";
+
+    document.body.appendChild(star[i]=rats);
+  }
+  set_width();
+  sparkle();
+}}
+
+function sparkle() {
+  var c;
+  if (Math.abs(x-ox)>1 || Math.abs(y-oy)>1) {
+    ox=x; oy=y;
+    for (c=0; c<sparkles; c++) if (!starv[c]) {
+      star[c].style.left=(starx[c]=x)+"px";
+      star[c].style.top=(stary[c]=y+1)+"px";
+      star[c].style.clip="rect(0px, 5px, 5px, 0px)";
+      star[c].childNodes[0].style.backgroundColor=
+      star[c].childNodes[1].style.backgroundColor=colour;
+      star[c].style.visibility="visible";
+      starv[c]=50;
+      break;
+    }
+  }
+  for (c=0; c<sparkles; c++) {
+    if (starv[c]) update_star(c);
+    if (tinyv[c]) update_tiny(c);
+  }
+  setTimeout("sparkle()", 40);
+}
+
+function update_star(i) {
+  if (--starv[i]==25) star[i].style.clip="rect(1px, 4px, 4px, 1px)";
+  if (starv[i]) {
+    stary[i]+=1+Math.random()*3;
+    starx[i]+=(i%5-2)/5;
+    if (stary[i]<shigh+sdown) {
+      star[i].style.top=stary[i]+"px";
+      star[i].style.left=starx[i]+"px";
+    } else { star[i].style.visibility="hidden"; starv[i]=0; return; }
+  } else {
+    tinyv[i]=50;
+    tiny[i].style.top=(tinyy[i]=stary[i])+"px";
+    tiny[i].style.left=(tinyx[i]=starx[i])+"px";
+    tiny[i].style.width="2px";
+    tiny[i].style.height="2px";
+    tiny[i].style.backgroundColor=colour;
+
+    star[i].style.visibility="hidden";
+    tiny[i].style.visibility="visible";
+  }
+}
+
+function update_tiny(i) {
+  if (--tinyv[i]==25) {
+    tiny[i].style.width="1px";
+    tiny[i].style.height="1px";
+  }
+  if (tinyv[i]) {
+    tinyy[i]+=1+Math.random()*3;
+    tinyx[i]+=(i%5-2)/5;
+    if (tinyy[i]<shigh+sdown) {
+      tiny[i].style.top=tinyy[i]+"px";
+      tiny[i].style.left=tinyx[i]+"px";
+    } else { tiny[i].style.visibility="hidden"; tinyv[i]=0; return; }
+  } else tiny[i].style.visibility="hidden";
+}
+
+document.onmousemove=mouse;
+function mouse(e) {
+  if (e) { y=e.pageY; x=e.pageX; }
+  else { set_scroll(); y=event.y+sdown; x=event.x+sleft; }
+}
+
+window.onscroll=set_scroll;
+function set_scroll() {
+  if (typeof(self.pageYOffset)=='number') {
+    sdown=self.pageYOffset; sleft=self.pageXOffset;
+  } else if (document.body && (document.body.scrollTop || document.body.scrollLeft)) {
+    sdown=document.body.scrollTop; sleft=document.body.scrollLeft;
+  } else if (document.documentElement && (document.documentElement.scrollTop || document.documentElement.scrollLeft)) {
+    sleft=document.documentElement.scrollLeft; sdown=document.documentElement.scrollTop;
+  } else { sdown=0; sleft=0; }
+}
+
+window.onresize=set_width;
+function set_width() {
+  var sw_min=999999, sh_min=999999;
+  if (document.documentElement && document.documentElement.clientWidth) {
+    if (document.documentElement.clientWidth>0) sw_min=document.documentElement.clientWidth;
+    if (document.documentElement.clientHeight>0) sh_min=document.documentElement.clientHeight;
+  }
+  if (typeof(self.innerWidth)=='number') {
+    if (self.innerWidth>0 && self.innerWidth<sw_min) sw_min=self.innerWidth;
+    if (self.innerHeight>0 && self.innerHeight<sh_min) sh_min=self.innerHeight;
+  }
+  if (document.body.clientWidth) {
+    if (document.body.clientWidth>0 && document.body.clientWidth<sw_min) sw_min=document.body.clientWidth;
+    if (document.body.clientHeight>0 && document.body.clientHeight<sh_min) sh_min=document.body.clientHeight;
+  }
+  if (sw_min==999999 || sh_min==999999) { sw_min=800; sh_min=600; }
+  swide=sw_min; shigh=sh_min;
+}
+
+function createDiv(h, w) {
+  var div=document.createElement("div");
+  div.style.position="absolute";
+  div.style.height=h+"px";
+  div.style.width=w+"px";
+  div.style.overflow="hidden";
+  return div;
+}
+</script>
+</body>
+</html>

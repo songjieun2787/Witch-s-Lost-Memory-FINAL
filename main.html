@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Witch's Lost Memory - Room</title>
+  <style>
+       @font-face {
+    font-family: 'GyeonggiMillenniumBackground';
+    src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2410-3@1.0/Batang_Regular.woff') format('woff');
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'GyeonggiMillenniumBackground';
+    src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2410-3@1.0/Batang_Bold.woff') format('woff');
+    font-weight: 700;
+    font-display: swap;
+}
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body{
+  width:100vw;
+  height:100vh;
+  overflow:hidden;
+  background:#050608;
+  color:#fff;
+
+  font-family: 'GyeonggiMillenniumBackground', system-ui, serif;
+
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+    /* ===== 고정 프레임(게임 영역) ===== */
+    .frame{
+      position:relative;
+      width:1280px; height:720px;
+      overflow:hidden;
+      background:#000;
+    }
+
+    /* ===== 방 배경 ===== */
+    .room{
+      position:absolute; inset:0;
+      background:url("main_backk.png") center/100% 100% no-repeat;
+    }
+
+    /* ===== HUD 텍스트 ===== */
+    .hud{
+      position:absolute; left:50%; top:16px;
+      transform:translateX(-50%);
+      padding:6px 16px;
+      border-radius:999px;
+      background:rgba(0,0,0,0.55);
+      font-size:15px; letter-spacing:0.05em;
+      z-index:30;
+      user-select:none;
+    }
+
+    /* ===== 클릭 영역(보이지 않는 버튼) ===== */
+    .hotspot{
+      position:absolute;
+      border:2px solid transparent;
+      cursor:pointer;
+      transition:0.15s ease-out;
+      z-index:8;
+    }
+    .hotspot.locked{ cursor:default; }
+
+    /* ===== 마녀 이미지(중앙) ===== */
+    #witch-img{
+      position:absolute;
+      left:50%; bottom:25px;
+      transform:translateX(-50%);
+      width:200px; height:auto;
+      pointer-events:none;
+      z-index:7;
+    }
+
+    /* ===== 좌석배치 기준(사용자 이미지에 맞춘 좌표) =====
+       1: 마녀(핫스팟) / 2: 책장 / 5: 테이블 / 4: 상자 / 3: 가마솥 / (선택) 5클리어 상징
+    */
+    #spot-ch1{
+      left:50%; top:50%;
+      transform:translate(-50%,-50%);
+      width:120px; height:220px;
+      z-index:7;
+    }
+
+    /* ===== 가구 공통 ===== */
+    .furniture{
+      position:absolute;
+      opacity:0;
+      transform:scale(0.96);
+      transition:opacity .6s ease, transform .6s ease;
+      cursor:default;  
+      z-index:6; /* 배경보다 위 */
+      pointer-events:none; 
+      user-select:none;
+  
+
+   #furn3-img{   
+  left:63%;
+  bottom:14%;
+  width:180px;
+  z-index:3;   /* 👈 furn2보다 낮게 */
+}
+
+
+    }
+   .furniture.show{
+  opacity:1;
+  transform:scale(1);
+  pointer-events:auto;   /* 👈 이때만 클릭 가능 */
+  cursor:pointer;
+}
+
+
+    /* 2) 왼쪽 책장 위치 (CH1 클리어 보상: furn1) */
+    #furn1-img{ left:3%; bottom:5%; width:385px; }
+    /* 5) 왼쪽 테이블/침대 위치 (CH2 보상: furn2) */
+    #furn2-img{ left:17%; bottom:18%; width:310px; }
+    /* 4) 오른쪽 상자/트렁크 위치 (CH3 보상: furn3) */
+    #furn3-img{ left:56%; bottom:13%; width:350px; }
+    /* 3) 오른쪽 가마솥 위치 (CH4 보상: furn4) */
+    #furn4-img{ left:83%; bottom:5%; width:312px; transform:translateX(-50%); }
+    /* (선택) CH5 보상은 상징적으로 창문 위/중앙 */
+    #furn5-img{ left:50%; top:20%; width:100px; transform:translateX(-50%); }
+
+
+    /* ===== 요약/안내/미리보기 팝업 ===== */
+    .summary-modal{
+  position:fixed; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  background: radial-gradient(circle at center, rgba(0,0,0,0.55), rgba(0,0,0,0.88));
+  opacity:0; pointer-events:none;
+  transition:0.2s ease-out;
+  z-index:60;
+}
+    .summary-modal.show{ opacity:1; pointer-events:auto; }
+
+.summary-inner{
+  width:560px; max-width:92vw;
+  max-height:82vh; overflow-y:auto;
+  padding:28px 28px 22px;
+  border-radius:6px;
+
+  /* ✅ 종이 텍스처: 게임에서 쓰는 메모리 패널 이미지 재사용 */
+  background: center/cover no-repeat url("ui_memory.png");
+
+  /* ✅ 오래된 종이 테두리/그림자 */
+  
+  /* ✅ 종이 위 잉크 느낌 */
+  color:#2b1f14;
+}
+.summary-paper{
+  text-align: center;
+  background:
+    radial-gradient(circle at top,
+      rgba(255,255,255,0.75),
+      rgba(245,230,200,0.92) 60%,
+      rgba(230,210,175,0.95)
+    );
+
+  border:1.5px solid rgba(120,90,60,0.45);
+  border-radius:4px;
+
+  padding:22px 24px;
+  margin-bottom:14px;
+
+  color:#2b1f14;
+}
+.summary-paper h2{
+  text-align:center;
+  font-size:15px;
+  letter-spacing:0.14em;
+  margin-bottom:10px;
+  color:#2b1f14;
+}
+
+.summary-paper p{
+  font-size:14px;
+  line-height:1.75;
+  white-space:pre-line;
+  color:#2b1f14;
+}
+
+
+    .summary-inner h2{
+  font-size:16px;
+  margin-bottom:10px;
+  text-align:center;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  color:#2b1f14;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.35);
+}
+
+/* 본문: 종이 위 글씨 */
+.summary-inner p{
+  font-size:14px;
+  line-height:1.75;
+  white-space:pre-line;
+  color:#2b1f14;
+}
+    .summary-footer{
+  display: flex;
+  justify-content: space-between;  /* 👈 오른쪽 */
+  margin-top: 12px;
+}
+    .btn{
+  border:1.6px solid rgba(80, 62, 40, 0.65);
+  background: rgba(235, 220, 190, 0.22);
+  color:#2b1f14;
+  padding:7px 14px;
+  border-radius:999px;
+  font-size:13px;
+  cursor:pointer;
+  backdrop-filter: blur(2px);
+
+
+}
+    .btn:hover{
+  box-shadow: 0 0 0 2px rgba(235,220,190,0.35);
+}
+
+    /* ===== 장식 프레임 ===== */
+    .frame-border{
+      position:absolute; inset:0;
+      background:url("frame.png") center/100% 100% no-repeat;
+      pointer-events:none;
+      z-index:20;
+    }
+
+    /* ===== BGM 토글 버튼 ===== */
+    .bgm-button{
+      position:absolute; top:16px; right:18px;
+      z-index:40;
+      font-size:11px;
+      padding:4px 10px;
+      background:rgba(15,23,42,0.92);
+      border-radius:999px;
+      color:#e8d8a8;
+       border-color:#e8d8a8;
+    }
+
+    /* ===== 가구 미리보기 버튼 ===== */
+    .preview-button{
+      position:absolute; top:16px; right:120px;
+      z-index:40;
+      font-size:11px;
+      padding:4px 10px;
+      background:rgba(15,23,42,0.92);
+      border-radius:999px;
+      color:#e8d8a8;
+       border-color:#e8d8a8;
+    }
+    .btn-ending{
+  color:#2b1f14;
+  background:rgba(240,220,180,0.35);
+}
+
+/* 닫기 버튼 (오른쪽) */
+.btn-close{
+  color:#3b2a18;
+  background:rgba(235,220,190,0.18);
+}
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="room"></div>
+
+    <!-- HUD -->
+    <div class="hud" id="hudText">CHAPTER 1 — 소녀를 클릭해 이야기를 시작하세요</div>
+
+    <!-- 가구 미리보기 버튼 -->
+    <button class="btn preview-button" id="previewBtn">가구 미리보기</button>
+
+    <!-- BGM 토글 버튼 -->
+    <button class="btn bgm-button" id="bgmToggle">BGM 켜기</button>
+
+    <!-- 마녀 이미지 -->
+    <img src="witch_main.png" id="witch-img" alt="마녀">
+
+    <!-- 1) 마녀 클릭 영역(챕터1) -->
+    <div id="spot-ch1" class="hotspot"></div>
+
+    <!-- 가구(보상)들 -->
+    <!-- ✅ 파일명은 네 프로젝트에 맞게 바꿔도 됨 -->
+    <img src="furniture_ch1.png" id="furn1-img" class="furniture" alt="furn1">
+    <img src="furniture_ch2.png" id="furn2-img" class="furniture" alt="furn2">
+    <img src="furniture_ch3.png" id="furn3-img" class="furniture" alt="furn3">
+    <img src="furniture_ch4.png" id="furn4-img" class="furniture" alt="furn4">
+    <img src="furniture_ch5.png" id="furn5-img" class="furniture" alt="furn5">
+
+    <div class="frame-border"></div>
+  </div>
+
+  <!-- 배경음악 -->
+  <audio id="bgm" src="GAME_BGM.mp3" loop></audio>
+
+  <!-- 요약 / 안내 / 미리보기 팝업 -->
+  <div class="summary-modal" id="summaryModal">
+    <div class="summary-inner">
+        <div class="summary-paper">
+      <h2 id="summaryTitle">Chapter Info</h2>
+      <p id="summaryBody"></p>
+      <div class="summary-footer">
+        <button class="btn btn-ending" id="summaryAction" style="display:none;">이동</button>
+  <button class="btn btn-close" id="summaryClose">닫기</button>
+</div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 공통 팝업 =====
+    const hudText       = document.getElementById("hudText");
+    const summaryModal  = document.getElementById("summaryModal");
+    const summaryTitle  = document.getElementById("summaryTitle");
+    const summaryBody   = document.getElementById("summaryBody");
+    const summaryClose  = document.getElementById("summaryClose");
+    const summaryAction = document.getElementById("summaryAction");
+
+    function openSummary(title, body, opts = {}) {
+      const { useHTML=false, actionText=null, onAction=null } = opts;
+
+      summaryTitle.textContent = title;
+      if (useHTML) summaryBody.innerHTML = body;
+      else summaryBody.textContent = body;
+
+      if (actionText && typeof onAction === "function") {
+        summaryAction.style.display = "";
+        summaryAction.textContent = actionText;
+        summaryAction.onclick = () => { closeSummary(); onAction(); };
+      } else {
+        summaryAction.style.display = "none";
+        summaryAction.onclick = null;
+      }
+
+      summaryModal.classList.add("show");
+    }
+
+    function closeSummary(){ summaryModal.classList.remove("show"); }
+
+    summaryClose.addEventListener("click", closeSummary);
+    summaryModal.addEventListener("click", (e) => { if (e.target === summaryModal) closeSummary(); });
+
+    // ===== localStorage 키 =====
+    function keyCleared(n){ return `wlm_ch${n}_cleared`; }
+    function keySummary(n){ return `wlm_ch${n}_summary`; }
+    function isCleared(n){ return localStorage.getItem(keyCleared(n)) === "true"; }
+    function getSummary(n){
+      return localStorage.getItem(keySummary(n)) ||
+`CHAPTER ${n} 요약 내용이 아직 없습니다.
+게임에서 localStorage에 "${keySummary(n)}"를 저장하면
+그 텍스트가 여기 표시됩니다.`;
+    }
+
+    // ===== BGM =====
+    const bgm       = document.getElementById("bgm");
+    const bgmToggle = document.getElementById("bgmToggle");
+    let bgmOn = false;
+    bgm.volume = 0.4;
+
+    function tryAutoBgm(){
+      const anyCleared = [1,2,3,4,5].some(isCleared);
+      const mutedFlag = localStorage.getItem("wlm_bgm_muted");
+      if (anyCleared && mutedFlag !== "true") {
+        bgm.play().then(() => {
+          bgmOn = true;
+          bgmToggle.textContent = "BGM 끄기";
+        }).catch(() => {
+          // 자동재생 차단 가능(브라우저 정책)
+          bgmToggle.textContent = "BGM 켜기";
+        });
+      } else {
+        bgmToggle.textContent = bgmOn ? "BGM 끄기" : "BGM 켜기";
+      }
+    }
+
+    bgmToggle.addEventListener("click", () => {
+      if (!bgmOn) {
+        bgm.play().then(() => {
+          bgmOn = true;
+          bgmToggle.textContent = "BGM 끄기";
+          localStorage.setItem("wlm_bgm_muted", "false");
+        }).catch(() => {});
+      } else {
+        bgm.pause();
+        bgmOn = false;
+        bgmToggle.textContent = "BGM 켜기";
+        localStorage.setItem("wlm_bgm_muted", "true");
+      }
+    });
+
+    // ===== 챕터 설정(여기만 건드리면 확장 끝) =====
+    const CHAPTERS = [
+      { n: 1, startEl: "#spot-ch1", startFile: "게임1.html" },
+      { n: 2, startEl: "#furn1-img", startFile: "게임2.html" },
+      { n: 3, startEl: "#furn2-img", startFile: "게임3.html" },
+      { n: 4, startEl: "#furn3-img", startFile: "게임4.html" },
+      { n: 5, startEl: "#furn4-img", startFile: "게임5.html" },
+      // furn5는 "엔딩 다시보기" 같은 용도(원하면)
+    ];
+
+    function canStartChapter(n){
+      if (n === 1) return true;
+      return isCleared(n - 1);
+    }
+
+    function updateHUD(){
+      let lastCleared = 0;
+      for (let i=1;i<=5;i++) if (isCleared(i)) lastCleared = i;
+
+      if (lastCleared === 0) {
+        hudText.textContent = "CHAPTER 1 — 소녀를 클릭해 이야기를 시작하세요";
+        return;
+      }
+      if (lastCleared >= 5) {
+        hudText.textContent = "CHAPTER 5 완료 — 모든 기억이 돌아왔다";
+        return;
+      }
+      hudText.textContent = `CHAPTER ${lastCleared} 완료 — CHAPTER ${lastCleared + 1} 시작 가능`;
+    }
+
+    function updateFurnitureVisibility(){
+      // 규칙: furn1은 CH1 클리어 시 보임, furn2는 CH2 클리어 시 보임...
+      for (let n=1;n<=5;n++){
+        const img = document.getElementById(`furn${n}-img`);
+        if (!img) continue;
+        if (isCleared(n)) img.classList.add("show");
+        else img.classList.remove("show");
+      }
+    }
+
+    function bindChapterClicks(){
+      CHAPTERS.forEach(ch => {
+        const el = document.querySelector(ch.startEl);
+        if (!el) return;
+
+        el.addEventListener("click", () => {
+          // 1) 아직 클리어 안 했으면: (이전 챕터 클리어 시) 시작
+          if (!isCleared(ch.n)) {
+            el.addEventListener("click", () => {
+  window.location.href = ch.startFile;
+});
+
+            window.location.href = ch.startFile;
+            return;
+          }
+
+          // 2) 클리어 상태면: 요약
+          openSummary(`CHAPTER ${ch.n} — 기억 요약`, getSummary(ch.n));
+        });
+      });
+
+      // furn5는: CH5 클리어 후 나타나는 "엔딩 트리거"로 쓰고 싶으면 여기서 처리
+      const furn5 = document.getElementById("furn5-img");
+      if (furn5) {
+        furn5.addEventListener("click", () => {
+          if (!isCleared(5)) {
+            openSummary("잠김", "CHAPTER 5를 먼저 클리어해야 합니다.");
+            return;
+          }
+          // 엔딩 파일이 있으면 여기만 바꾸면 됨: "ending.html"
+          openSummary(
+            "ENDING",
+            "모든 기억이 돌아왔다.\n이제 마지막 장면을 확인할까?",
+            { actionText: "엔딩 보기", onAction: () => window.location.href = "ending.html" }
+          );
+        });
+      }
+    }
+
+    // ===== 가구 미리보기 버튼(기존 기능 유지) =====
+    const previewBtn = document.getElementById("previewBtn");
+    previewBtn.addEventListener("click", () => {
+      openSummary(
+        "가구 미리보기",
+        `<img src="미리보기.png" alt="가구 미리보기" style="width:100%; border-radius:10px; margin-top:4px;">`,
+        { useHTML:true }
+      );
+    });
+
+    // ===== 초기 실행 =====
+    updateHUD();
+    updateFurnitureVisibility();
+    bindChapterClicks();
+    
+  </script>
+
+  <!-- ===== 마우스 따라다니는 파티클 스크립트 (원본 유지) =====(); -->
+  <script type="text/javascript">
+    var colour="#ffffff";
+    var sparkles=50;
+
+    var x=ox=400;
+    var y=oy=300;
+    var swide=800;
+    var shigh=600;
+    var sleft=sdown=0;
+    var tiny=new Array();
+    var star=new Array();
+    var starv=new Array();
+    var starx=new Array();
+    var stary=new Array();
+    var tinyx=new Array();
+    var tinyy=new Array();
+    var tinyv=new Array();
+
+    window.onload=function() { if (document.getElementById) {
+      var i, rats, rlef, rdow;
+      for (var i=0; i<sparkles; i++) {
+        var rats=createDiv(3, 3);
+        rats.style.visibility="hidden";
+        rats.style.zIndex="999";
+        document.body.appendChild(tiny[i]=rats);
+        starv[i]=0;
+        tinyv[i]=0;
+        rats=createDiv(5, 5);
+        rats.style.backgroundColor="transparent";
+        rats.style.visibility="hidden";
+        rats.style.zIndex="999";
+        rlef=createDiv(1, 5);
+        rdow=createDiv(5, 1);
+        rats.appendChild(rlef);
+        rats.appendChild(rdow);
+        rlef.style.top="2px";
+        rlef.style.left="0px";
+        rdow.style.top="0px";
+        rdow.style.left="2px";
+        document.body.appendChild(star[i]=rats);
+      }
+      set_width();
+      sparkle();
+    }}
+
+    function sparkle() {
+      var c;
+      if (Math.abs(x-ox)>1 || Math.abs(y-oy)>1) {
+        ox=x;
+        oy=y;
+        for (c=0; c<sparkles; c++) if (!starv[c]) {
+          star[c].style.left=(starx[c]=x)+"px";
+          star[c].style.top=(stary[c]=y+1)+"px";
+          star[c].style.clip="rect(0px, 5px, 5px, 0px)";
+          star[c].childNodes[0].style.backgroundColor=
+          star[c].childNodes[1].style.backgroundColor=colour;
+          star[c].style.visibility="visible";
+          starv[c]=50;
+          break;
+        }
+      }
+      for (c=0; c<sparkles; c++) {
+        if (starv[c]) update_star(c);
+        if (tinyv[c]) update_tiny(c);
+      }
+      setTimeout("sparkle()", 40);
+    }
+
+    function update_star(i) {
+      if (--starv[i]==25) star[i].style.clip="rect(1px, 4px, 4px, 1px)";
+      if (starv[i]) {
+        stary[i]+=1+Math.random()*3;
+        starx[i]+=(i%5-2)/5;
+        if (stary[i]<shigh+sdown) {
+          star[i].style.top=stary[i]+"px";
+          star[i].style.left=starx[i]+"px";
+        }
+        else {
+          star[i].style.visibility="hidden";
+          starv[i]=0;
+          return;
+        }
+      }
+      else {
+        tinyv[i]=50;
+        tiny[i].style.top=(tinyy[i]=stary[i])+"px";
+        tiny[i].style.left=(tinyx[i]=starx[i])+"px";
+        tiny[i].style.width="2px";
+        tiny[i].style.height="2px";
+        tiny[i].style.backgroundColor=colour;
+        star[i].style.visibility="hidden";
+        tiny[i].style.visibility="visible"
+      }
+    }
+
+    function update_tiny(i) {
+      if (--tinyv[i]==25) {
+        tiny[i].style.width="1px";
+        tiny[i].style.height="1px";
+      }
+      if (tinyv[i]) {
+        tinyy[i]+=1+Math.random()*3;
+        tinyx[i]+=(i%5-2)/5;
+        if (tinyy[i]<shigh+sdown) {
+          tiny[i].style.top=tinyy[i]+"px";
+          tiny[i].style.left=tinyx[i]+"px";
+        }
+        else {
+          tiny[i].style.visibility="hidden";
+          tinyv[i]=0;
+          return;
+        }
+      }
+      else tiny[i].style.visibility="hidden";
+    }
+
+    document.onmousemove=mouse;
+    function mouse(e) {
+      if (e) { y=e.pageY; x=e.pageX; }
+      else { set_scroll(); y=event.y+sdown; x=event.x+sleft; }
+    }
+
+    window.onscroll=set_scroll;
+    function set_scroll() {
+      if (typeof(self.pageYOffset)=='number') { sdown=self.pageYOffset; sleft=self.pageXOffset; }
+      else if (document.body && (document.body.scrollTop || document.body.scrollLeft)) { sdown=document.body.scrollTop; sleft=document.body.scrollLeft; }
+      else if (document.documentElement && (document.documentElement.scrollTop || document.documentElement.clientLeft)) { sleft=document.documentElement.scrollLeft; sdown=document.documentElement.scrollTop; }
+      else { sdown=0; sleft=0; }
+    }
+
+    window.onresize=set_width;
+    function set_width() {
+      var sw_min=999999;
+      var sh_min=999999;
+      if (document.documentElement && document.documentElement.clientWidth) {
+        if (document.documentElement.clientWidth>0) sw_min=document.documentElement.clientWidth;
+        if (document.documentElement.clientHeight>0) sh_min=document.documentElement.clientHeight;
+      }
+      if (typeof(self.innerWidth)=='number' && self.innerWidth) {
+        if (self.innerWidth>0 && self.innerWidth<sw_min) sw_min=self.innerWidth;
+        if (self.innerHeight>0 && self.innerHeight<sh_min) sh_min=self.innerHeight;
+      }
+      if (document.body.clientWidth) {
+        if (document.body.clientWidth>0 && document.body.clientWidth<sw_min) sw_min=document.body.clientWidth;
+        if (document.body.clientHeight>0 && document.body.clientHeight<sh_min) sh_min=document.body.clientHeight;
+      }
+      if (sw_min==999999 || sh_min==999999) { sw_min=800; sh_min=600; }
+      swide=sw_min; shigh=sh_min;
+    }
+
+    function createDiv(height, width) {
+      var div=document.createElement("div");
+      div.style.position="absolute";
+      div.style.height=height+"px";
+      div.style.width=width+"px";
+      div.style.overflow="hidden";
+      return (div);
+    }
+  </script>
+</body>
+</html>
